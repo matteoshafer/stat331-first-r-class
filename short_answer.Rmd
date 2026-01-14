@@ -1,0 +1,119 @@
+---
+title: "Final Short Answers"
+author: "Matteo Shafer"
+date: "3/16/2022"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE,
+                      message = FALSE,
+                      warning = FALSE)
+```
+
+
+```{r lib, include= FALSE}
+library(tidyverse)
+library(stringr)
+```
+
+```{r, include = FALSE}
+trails <- read_csv(here::here("Week 10", "national_park_trails.csv"))
+```
+
+__1.1__
+```{r, 1.1}
+trails1.1 <- trails %>%
+  filter(avg_rating == 5.0) %>%
+  count(area_name, sort = TRUE) %>%
+  select(area_name) %>%
+  slice_head()
+
+
+trails1.1
+```
+
+__1.2__
+```{r, 1.2}
+trails1.2 <- trails %>%
+  slice_max(n = 3, length) %>%
+  select(name, area_name, length) %>%
+  mutate(length_in_miles = length/1609.344)
+  
+trails1.2
+```
+
+__1.3__
+```{r, 1.3}
+trails1.3 <- trails %>%
+  group_by(area_name) %>%
+  slice_max(popularity) %>%
+  select(area_name, popularity) %>%
+  arrange(desc(popularity))
+
+trails1.3
+```
+
+__1.4__
+```{r, 1.4}
+trails1.4 <- trails %>%
+  select(area_name) %>%
+  str_count(pattern = "Canyon")
+
+trails1.4
+```
+
+__1.5__
+```{r, 1.5}
+ trails1 <- trails %>%
+  pull(name) 
+  trail_strs <- str_split(trails1, " ")
+  trail_strs <- unlist(trail_strs)
+  trail_strs <- as.data.frame(trail_strs)
+  
+trails1.5 <- trail_strs %>%
+  filter(!(trail_strs %in% c("to", "with", "from", "To", "and", "park", "via", "trail", "route", "path", "loop", "Trail", "Loop"))) %>%
+  count(trail_strs, sort = TRUE) %>%
+  slice_head(n=5)
+  
+trails1.5
+
+```
+
+__1.6__
+```{r, 1.6}
+recommend_trails <- function(data, park, min_len_mi = 0, max_len_mi = 1000, min_rating = 0, type = c("out and back", "loop", "point to point")){
+  data %>%
+    mutate(length_in_mi = length/1609.344) %>%
+    filter(area_name %in% park, length_in_mi >= min_len_mi & length_in_mi <= max_len_mi, avg_rating >= min_rating, route_type %in% type) %>%
+    select(area_name, name, length_in_mi, avg_rating, route_type)
+  
+}
+
+trails1.6 <-trails %>%
+  recommend_trails("Yellowstone National Park", 
+                   min_len_mi = 10, 
+                   min_rating = 4, 
+                   type = "loop")
+trails1.6
+```
+
+__1.7__
+```{r, 1.7}
+slo <- c("Sequoia National Park",
+"Joshua Tree National Park",
+"Lassen Volcanic National Park",
+"Kings Canyon National Park",
+"Pinnacles National Park",
+"Death Valley National Park")
+
+trails1.7 <- map_dfr(.x = slo,
+    .f = recommend_trails,
+    data = trails,
+    min_len_mi = 20,
+    max_len_mi = 30,
+    min_rating = 4.5,
+    type = "loop")
+
+trails1.7
+```

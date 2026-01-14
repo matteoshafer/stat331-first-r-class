@@ -1,0 +1,146 @@
+---
+title: "Final Part 3"
+author: "Matteo Shafer"
+date: "3/18/2022"
+output:
+  html_document:
+    theme: lumen
+    code_folding: hide
+---
+
+```{r}
+knitr::opts_chunk$set(echo = TRUE,
+                      message = FALSE,
+                      warning = FALSE)
+```
+
+```{r}
+library(tidyverse)
+library(broom)
+library(here)
+library(gganimate)
+library(transformr)
+library(extrafont)
+library(gifski)
+library(kableExtra)
+library(DT)
+library(gapminder) 
+```
+
+```{r}
+trails <- read_csv(here::here("Week 10", "national_park_trails.csv"))
+```
+
+
+```{r}
+SeKi <- trails %>%
+  filter(area_name %in% c("Sequoia National Park", "Kings Canyon National Park"))
+```
+
+__Visual__
+```{r}
+SeKi %>%
+  ggplot(aes(x = length, y = elevation_gain)) +
+  geom_line(aes(color = route_type)) +
+  geom_point(aes(color = route_type)) +
+  xlim(0, 150000) +
+  ylim(0, 8000) +
+  facet_wrap(~ area_name) +
+  scale_color_brewer(palette = "Set2") +
+  stat_smooth(method = "lm", 
+              color = "red") +
+  labs(x = "Length of Trail (m)",
+       y = "Elevation Gain (m)",
+       title = "Relationship of Elevation Gain and Length for SeKi Trails ") 
+
+```
+
+It appears that the relationship between length and elevation gain is linear because if you fit a linear regression we see a moderately positive correlation between elevation gain and length of trail. The national parks have a very similar relationship to each other  as we can see by the linear regression line with both moderately positive correlation. It seems that based on the trail: loops or point to point have the strongest positive correlation if you look at there points they go up better linearly, while out and back seem to have the worst positive correlation because the dots are all over the place and the lines seem to go up showing a very weak positive correlation
+
+__Simple Linear Regression__
+```{r}
+SeKi_quant <- SeKi %>%
+  select(elevation_gain, difficulty_rating, length, avg_rating, visitor_usage, num_reviews, popularity)
+
+sim_r_sq <- SeKi_quant %>% 
+  map(~lm(elevation_gain ~ .x, data = SeKi_quant)) %>% 
+  map(glance) %>% 
+  map_dbl(~.$r.squared)
+ 
+elevation_gain <- knitr::kable(sim_r_sq, "pipe")
+
+sim_r_sq <- SeKi_quant %>% 
+  map(~lm(difficulty_rating ~ .x, data = SeKi_quant)) %>% 
+  map(glance) %>% 
+  map_dbl(~.$r.squared)
+ 
+difficulty_rates <- knitr::kable(sim_r_sq, "pipe")
+
+sim_r_sq <- SeKi_quant %>% 
+  map(~lm(length ~ .x, data = SeKi_quant)) %>% 
+  map(glance) %>% 
+  map_dbl(~.$r.squared)
+ 
+trail_length <- knitr::kable(sim_r_sq, "pipe")
+
+sim_r_sq <- SeKi_quant %>% 
+  map(~lm(avg_rating ~ .x, data = SeKi_quant)) %>% 
+  map(glance) %>% 
+  map_dbl(~.$r.squared)
+ 
+average_rating <- knitr::kable(sim_r_sq, "pipe")
+
+sim_r_sq <- SeKi_quant %>% 
+  map(~lm(visitor_usage ~ .x, data = SeKi_quant)) %>% 
+  map(glance) %>% 
+  map_dbl(~.$r.squared)
+
+visitor_frequency <- knitr::kable(sim_r_sq, "pipe")
+
+sim_r_sq <- SeKi_quant %>% 
+  map(~lm(num_reviews ~ .x, data = SeKi_quant)) %>% 
+  map(glance) %>% 
+  map_dbl(~.$r.squared)
+ 
+reviews <- knitr::kable(sim_r_sq, "pipe")
+
+sim_r_sq <- SeKi_quant %>% 
+  map(~lm(popularity ~ .x, data = SeKi_quant)) %>% 
+  map(glance) %>% 
+  map_dbl(~.$r.squared)
+ 
+popularity_rating <- knitr::kable(sim_r_sq, "pipe")
+
+elevation_gain
+difficulty_rates
+trail_length
+
+```
+
+
+__Predictions__
+```{r}
+
+Non_SeKi <- trails %>%
+  select(area_name, name, length, elevation_gain)%>%
+  filter(area_name != "Kings Canyon National Park") %>% 
+  filter(area_name != "Sequoia National Park")
+
+lm_1 <- Non_SeKi %>%
+  lm(elevation_gain ~ length, data = .)
+
+predicted_elevation_gain <- predict(lm_1, newdata = Non_SeKi)
+
+trails_prediciton <- bind_cols(Non_SeKi, prediction = predicted_elevation_gain)
+
+prediction <- trails_prediciton %>% 
+  mutate(residual = elevation_gain - prediction)
+
+prediction %>%
+  ggplot(aes(x = prediction, y = residual)) +
+  labs(title = "Residuals vs Predicted Plot") +
+  geom_point()
+```
+
+I see a a very weak negative relationship implying that the relationship between elevation gain and length for other parks is not as effective rather than how it appears for the SeKi trails. I also see that some fanning exists in the data. We don't really see much of a relationship with the dots
+
